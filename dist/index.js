@@ -34355,7 +34355,7 @@ async function run() {
         owner: context$1.repo.owner,
         repo: context$1.repo.repo,
         issue_number: pull_request.number
-      });
+      }).data;
 
       if (labels.some((label) => label.name === labelName)) {
         await octokit.rest.issues.removeLabel({
