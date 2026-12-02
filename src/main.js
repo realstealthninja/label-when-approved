@@ -46,7 +46,7 @@ export async function run() {
     ]
 
     core.debug('simplifying reviews')
-    simplifiedreviews = reviews.data.flatMap((review, index, array) => {
+    simplifiedreviews = reviews.data.flatMap((review, _index, _array) => {
       return {
         id: review['user'].id,
         state: review['state'],
@@ -84,7 +84,7 @@ export async function run() {
     core.debug('counting approvals')
 
     let approvals = 0
-    userset.forEach((review, id) => {
+    userset.forEach((review, _id) => {
       core.debug(review['state'])
       if (review['state'] === 'APPROVED') {
         approvals++
@@ -103,12 +103,21 @@ export async function run() {
       })
     } else if (approvals < minapprovals) {
       core.info('Approval requirement is not met, removing label')
-      await octokit.rest.issues.removeLabel({
+
+      let labels = await octokit.rest.issues.listLabelsOnIssue({
         owner: context.repo.owner,
         repo: context.repo.repo,
-        issue_number: pull_request.number,
-        labels: [labelName]
+        issue_number: pull_request.number
       })
+
+      if (labels.some((label) => label.name === labelName)) {
+        await octokit.rest.issues.removeLabel({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          issue_number: pull_request.number,
+          labels: [labelName]
+        })
+      }
     }
   } catch (error) {
     // Fail the workflow run if an error occurs
