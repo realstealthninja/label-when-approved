@@ -34351,11 +34351,13 @@ async function run() {
     } else if (approvals < minapprovals) {
       info('Approval requirement is not met, removing label');
 
-      let labels = await octokit.rest.issues.listLabelsOnIssue({
-        owner: context$1.repo.owner,
-        repo: context$1.repo.repo,
-        issue_number: pull_request.number
-      }).data;
+      let labels = (
+        await octokit.rest.issues.listLabelsOnIssue({
+          owner: context$1.repo.owner,
+          repo: context$1.repo.repo,
+          issue_number: pull_request.number
+        })
+      ).data;
 
       if (labels.some((label) => label.name === labelName)) {
         await octokit.rest.issues.removeLabel({
