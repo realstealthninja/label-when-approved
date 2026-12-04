@@ -10,7 +10,7 @@ inputs:
   secret:
     description: github token
     default: ${{ github.token }}
-    required: true
+    required: false
 
   label:
     description: name of label
