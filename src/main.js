@@ -13,6 +13,7 @@ export async function run() {
     const secret = core.getInput('secret')
     const labelName = core.getInput('label')
     const minapprovals = core.getInput('approvals')
+
     const reviewerAssociation = ReviewerAssociation.fromString(
       core.getInput('reviewer-association')
     )
@@ -21,6 +22,19 @@ export async function run() {
     const octokit = github.getOctokit(secret)
     const context = github.context
     const pull_request = context.payload.pull_request
+    let approved_label
+
+    try {
+      approved_label = (
+        await octokit.rest.issues.getLabel({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          name: labelName
+        })
+      ).data
+    } catch (error) {
+      throw new Error(`Label ${labelName} does not exist in the repository.`)
+    }
 
     if (!pull_request) {
       throw new Error('This action can only be run on pull requests')
@@ -95,11 +109,12 @@ export async function run() {
 
     if (approvals >= minapprovals) {
       core.info('Approval requirement is met, adding label')
+
       await octokit.rest.issues.addLabels({
         owner: context.repo.owner,
         repo: context.repo.repo,
         issue_number: pull_request.number,
-        labels: [labelName]
+        labels: [approved_label.name]
       })
     } else if (approvals < minapprovals) {
       core.info('Approval requirement is not met, removing label')
@@ -112,14 +127,16 @@ export async function run() {
         })
       ).data
 
-      if (labels.some((label) => label.name === labelName)) {
-        await octokit.rest.issues.removeLabel({
-          owner: context.repo.owner,
-          repo: context.repo.repo,
-          issue_number: pull_request.number,
-          labels: [labelName]
-        })
+      if (labels.some((label) => label.name !== labelName)) {
+        return
       }
+
+      await octokit.rest.issues.removeLabel({
+        owner: context.repo.owner,
+        repo: context.repo.repo,
+        issue_number: pull_request.number,
+        labels: [approved_label.name]
+      })
     }
   } catch (error) {
     // Fail the workflow run if an error occurs
