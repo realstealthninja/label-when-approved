@@ -9,6 +9,7 @@ branding:
 inputs:
   secret:
     description: github token
+    default: ${{ github.token }}
     required: true
 
   label:
